@@ -142,7 +142,7 @@ export default function App() {
           </div>
           <p className="muted">Or pick a topic</p>
           <div className="row">
-            {['Fees','Exams','Hostel','Technical','Other'].map(t => (
+            {CATEGORIES.map(t => (
               <Chip key={t} selected={form.topic === t} onClick={() => set({topic: form.topic === t ? '' : t})}>{t}</Chip>
             ))}
           </div>
