@@ -43,7 +43,7 @@ function Toolbar({list, filter, setFilter, search, setSearch}) {
 function Staff({rows, auth, setAuth, error, load, advance, leave}) {
   const {shown, bar} = useFilter(rows || [])
   const [show, setShow] = useState(false)
-  if (!rows) return <>
+  if (!rows) return <div key="login" className="page-view page-rise">
     <div className="login">
       <div className="intro">
         <h2>For college staff only</h2>
@@ -82,8 +82,8 @@ function Staff({rows, auth, setAuth, error, load, advance, leave}) {
         </div>
       ))}
     </div>
-  </>
-  return <>
+  </div>
+  return <div key="desk" className="page-view page-rise">
     <div className="head">
       <div className="head-title">
         <h1 className="staff-h1">Concern desk</h1>
@@ -123,7 +123,7 @@ function Staff({rows, auth, setAuth, error, load, advance, leave}) {
       </table>
     </div>
     {!shown.length && <div className="empty">No concerns match this filter.</div>}
-  </>
+  </div>
 }
 
 function Progress({rows}) {

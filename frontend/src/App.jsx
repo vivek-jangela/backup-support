@@ -11,7 +11,8 @@ const CATEGORIES = ['Scholarship','Fees','Exams','Academic','Hostel','Technical'
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 
 export default function App() {
-  const [page, setPage] = useState('home')
+  const [nav, setNav] = useState({page: 'home', dir: 'initial', prevStep: 0})
+  const page = nav.page
   const [form, setForm] = useState(() => ({text: load('draft', ''), topic:'', name:'', private:false}))
   const [info, setInfo] = useState(null)
   const [detail, setDetail] = useState('')
@@ -21,7 +22,19 @@ export default function App() {
   const [msg, setMsg] = useState('')
   const [raised, setRaised] = useState(false)
   const set = patch => setForm(f => ({...f, ...patch}))
-  const go = p => { setMsg(''); setPage(p); window.scrollTo(0, 0) }
+  const go = next => {
+    setMsg('')
+    setNav(cur => {
+      if (cur.page === next) return cur
+      const fromStep = STEPS[cur.page]
+      const toStep = STEPS[next]
+      const dir = fromStep !== undefined && toStep !== undefined
+        ? (toStep >= fromStep ? 'forward' : 'backward')
+        : 'rise'
+      return {page: next, dir, prevStep: fromStep ?? toStep ?? 0}
+    })
+    window.scrollTo(0, 0)
+  }
   const run = fn => async () => { try { setMsg(''); await fn() } catch (e) { setMsg(e.message) } }
   useEffect(() => localStorage.setItem('draft', JSON.stringify(form.text)), [form.text])
 
@@ -84,23 +97,31 @@ export default function App() {
       </div>
     </header>
     {page in STEPS && (
-      <ol className="steps">
-        {['Describe','Understand','Questions','Review','Track'].map((s, i) => (
-          <li
-            key={s}
-            className={[
-              i <= STEPS[page] ? 'on' : '',
-              i < STEPS[page] ? 'line-on' : '',
-            ].filter(Boolean).join(' ')}
-          >
-            <i>{i + 1}</i>
-            <span>{s}</span>
-          </li>
-        ))}
+      <ol
+        className="steps"
+        data-dir={nav.dir}
+        style={{'--step-progress': STEPS[page] / 4}}
+      >
+        {['Describe','Understand','Questions','Review','Track'].map((s, i) => {
+          const active = i <= STEPS[page]
+          const isNew = nav.dir === 'forward' && active && i > nav.prevStep
+          const delay = isNew ? `${Math.max(1, i - nav.prevStep) * 160}ms` : '0ms'
+          return (
+            <li
+              key={s}
+              className={[active ? 'on' : '', isNew ? 'step-new' : ''].filter(Boolean).join(' ')}
+              style={{'--step-delay': delay}}
+            >
+              <i>{i + 1}</i>
+              <span>{s}</span>
+            </li>
+          )
+        })}
       </ol>
     )}
     <div className={'layout' + (solo ? ' solo' : '')}>
       <main className={largeGap ? 'gap-lg' : ''}>
+        <div key={page} className={'page-view page-' + nav.dir}>
         {page === 'home' && <>
           <h1 className="display-h1">Hi, what’s going on?</h1>
           <p>Write it your way. You don’t need to know which department handles it.</p>
@@ -261,6 +282,7 @@ export default function App() {
             Save as Critical
           </button>
         </>}
+        </div>
         {msg && <p className="alert-inline" role="alert">{msg}</p>}
       </main>
       {!solo && (
