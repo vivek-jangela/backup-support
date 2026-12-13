@@ -86,7 +86,16 @@ export default function App() {
     {page in STEPS && (
       <ol className="steps">
         {['Describe','Understand','Questions','Review','Track'].map((s, i) => (
-          <li key={s} className={i <= STEPS[page] ? 'on' : ''}><i>{i + 1}</i><span>{s}</span></li>
+          <li
+            key={s}
+            className={[
+              i <= STEPS[page] ? 'on' : '',
+              i < STEPS[page] ? 'line-on' : '',
+            ].filter(Boolean).join(' ')}
+          >
+            <i>{i + 1}</i>
+            <span>{s}</span>
+          </li>
         ))}
       </ol>
     )}
@@ -202,7 +211,22 @@ export default function App() {
           </div>
           {ticket.levelName === 'Critical' && <p className="alert-inline">Do not wait for a reply. Call 112 or 14416 now.</p>}
           <ul className="time">
-            {STATUS.map((s, i) => <li key={s} className={i <= ticket.status ? 'on' : ''}>{s}</li>)}
+            {STATUS.map((s, i) => (
+              <li
+                key={s}
+                className={[
+                  i <= ticket.status ? 'on' : '',
+                  i + 1 <= ticket.status ? 'line-on' : '',
+                ].filter(Boolean).join(' ')}
+              >
+                <span className="time-track" aria-hidden="true">
+                  <span className="time-line-top" />
+                  <span className="time-dot" />
+                  <span className="time-line-bottom" />
+                </span>
+                <span className="time-label">{s}</span>
+              </li>
+            ))}
           </ul>
           {ticket.escalated && <div className="box">Reply time passed. Marked for the Dean of Students.</div>}
           {ticket.status === 2 && (
