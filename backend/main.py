@@ -1,13 +1,25 @@
-import os, re, secrets, sqlite3
+import os, re, secrets, sqlite3, time
 from contextlib import closing
 from datetime import datetime, timedelta
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 DB = os.path.join(os.path.dirname(__file__), "support.db")
-STAFF_KEY = os.getenv("STAFF_KEY")            # no default: staff area stays locked until you set these
-COUNSELLOR_KEY = os.getenv("COUNSELLOR_KEY")
-STAFF_LOCAL_ONLY = os.getenv("STAFF_LOCAL_ONLY", "1") == "1"  # only this computer can open staff APIs
+ENV = os.path.join(os.path.dirname(__file__), ".env")  # never commit this file
+if os.path.exists(ENV):
+    for line in open(ENV, encoding="utf-8"):
+        if "=" in line and not line.startswith("#"):
+            os.environ.setdefault(*[x.strip() for x in line.split("=", 1)])
+
+def password_for(var, user):
+    value = os.getenv(var)
+    if not value:  # no password in the code: make one and show it only in this terminal
+        value = secrets.token_urlsafe(8)
+        print(f"Temporary password for '{user}': {value}")
+    return value
+
+PASSWORDS = {"staff": password_for("STAFF_KEY", "staff"), "counsellor": password_for("COUNSELLOR_KEY", "counsellor")}
+FAILS = []  # times of recent wrong sign-ins
 
 # category: (office, keywords, help text, quick question, options)
 CATS = {
@@ -106,17 +118,18 @@ def resolve(token: str):
     query("UPDATE tickets SET status=3 WHERE token=?", (token,))
     return one(token)
 
-def role(request, user, password):
-    if STAFF_LOCAL_ONLY and (request.client.host not in ("127.0.0.1", "::1") or request.headers.get("x-forwarded-for")):
-        raise HTTPException(404, "Not found")
+def role(user, password):
     user = user.strip().lower()
-    expected = {"staff": STAFF_KEY, "counsellor": COUNSELLOR_KEY}.get(user)
+    FAILS[:] = [t for t in FAILS if time.time() - t < 60]
+    if len(FAILS) >= 5: raise HTTPException(429, "Too many wrong attempts. Wait a minute.")
+    expected = PASSWORDS.get(user)
     if expected and secrets.compare_digest(password.encode(), expected.encode()): return user
+    FAILS.append(time.time())
     raise HTTPException(401, "Wrong username or password")
 
 @app.get("/api/staff/tickets")
-def all_tickets(request: Request, x_user: str = Header(""), x_key: str = Header("")):
-    who, out = role(request, x_user, x_key), []
+def all_tickets(x_user: str = Header(""), x_key: str = Header("")):
+    who, out = role(x_user, x_key), []
     for r in query("SELECT * FROM tickets ORDER BY level DESC, id DESC"):
         r = view(r); del r["token"]
         if r["hidden"] and who != "counsellor": r.update(summary="Confidential", name="")
@@ -124,7 +137,7 @@ def all_tickets(request: Request, x_user: str = Header(""), x_key: str = Header(
     return out
 
 @app.post("/api/staff/tickets/{tid}/advance")
-def advance(request: Request, tid: int, x_user: str = Header(""), x_key: str = Header("")):
-    who = role(request, x_user, x_key)
+def advance(tid: int, x_user: str = Header(""), x_key: str = Header("")):
+    who = role(x_user, x_key)
     query("UPDATE tickets SET status=status+1 WHERE id=? AND status<2 AND (hidden=0 OR ?)", (tid, who == "counsellor"))
     return {"ok": True}
