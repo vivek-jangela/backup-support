@@ -16,6 +16,7 @@ export default function App() {
   const [form, setForm] = useState(() => ({text: load('draft', ''), topic:'', name:'', private:false}))
   const [info, setInfo] = useState(null)
   const [detail, setDetail] = useState('')
+  const [otherName, setOtherName] = useState('')
   const [summary, setSummary] = useState('')
   const [ticket, setTicket] = useState(null)
   const [mine, setMine] = useState([])
@@ -44,7 +45,7 @@ export default function App() {
   }
   const analyse = async (topic = form.topic) => {
     const a = await api('/analyse', {text: form.text, topic})
-    set({topic}); setInfo(a); setDetail(''); setRaised(false); setSummary(form.text)
+    set({topic}); setInfo(a); setDetail(''); setOtherName(''); setRaised(false); setSummary(form.text)
     go(a.crisis ? 'crisis' : 'found')
   }
   const start = run(async () => {
@@ -52,10 +53,12 @@ export default function App() {
     await analyse()
   })
   const open = async token => { setTicket({...await api('/tickets/' + token), token}); go('track') }
+  const hasQuestions = Boolean(info?.question && (!info.sensitive || info.category === 'Personal'))
+  const detailText = detail === 'For someone else' && otherName.trim() ? `${detail}: ${otherName.trim()}` : detail
   const send = extra => run(async () => {
-    const {token} = await api('/tickets', {...form, summary: summary + (detail && ` (${detail})`), raise_level: raised, ...extra})
+    const {token} = await api('/tickets', {...form, summary: summary + (detailText && ` (${detailText})`), raise_level: raised, ...extra})
     localStorage.setItem('tokens', JSON.stringify([token, ...load('tokens', [])]))
-    setForm({text:'', topic:'', name:'', private:false}); setSummary(''); setDetail('')
+    setForm({text:'', topic:'', name:'', private:false}); setSummary(''); setDetail(''); setOtherName('')
     await open(token)
   })
   const showMine = run(async () => {
@@ -181,7 +184,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <button type="button" className="btn-primary btn-lg btn-full" onClick={() => go(info.question && !info.sensitive ? 'ask' : 'review')}>Still need help</button>
+          <button type="button" className="btn-primary btn-lg btn-full" onClick={() => go(hasQuestions ? 'ask' : 'review')}>Still need help</button>
         </>}
         {page === 'ask' && info && <>
           <Back to="found"/>
@@ -191,18 +194,30 @@ export default function App() {
           <div className="row">
             {info.options.map(o => <Chip key={o} selected={detail === o} onClick={() => setDetail(o)}>{o}</Chip>)}
           </div>
+          {info.category === 'Personal' && detail === 'For someone else' && (
+            <div className="field-group">
+              <label htmlFor="other-name">Other person’s name</label>
+              <input
+                id="other-name"
+                maxLength="80"
+                placeholder="Name of the other person"
+                value={otherName}
+                onChange={e => setOtherName(e.target.value)}
+              />
+            </div>
+          )}
           <button type="button" className="btn-primary btn-lg btn-full" onClick={() => go('review')}>Continue</button>
           <div className="center-row">
-            <button type="button" className="btn-link" onClick={() => { setDetail(''); go('review') }}>Skip for now</button>
+            <button type="button" className="btn-link" onClick={() => { setDetail(''); setOtherName(''); go('review') }}>Skip for now</button>
           </div>
         </>}
         {page === 'review' && info && <>
-          <Back to="found"/>
+          <Back to={hasQuestions ? 'ask' : 'found'}/>
           <h1 className="display-h1">Check before sending</h1>
           <div className="box summary-box">
             <small className="small-muted">Summary (you can edit)</small>
             <textarea rows="4" aria-label="Summary" value={summary} onChange={e => setSummary(e.target.value)}/>
-            {detail && <small className="small-muted">Detail: {detail}</small>}
+            {detailText && <small className="small-muted">Detail: {detailText}</small>}
           </div>
           <div className="row">
             <span>Sent to <b>{info.office}</b></span>

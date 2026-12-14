@@ -30,7 +30,7 @@ CATS = {
  "Hostel": ("Hostel warden", r"hostel|\broom\b|\bmess\b|warden", "Room repairs can be noted in the hostel register.", "Which hostel?", ["Boys", "Girls"]),
  "Technical": ("IT help desk", r"wi-?fi|login|password|portal|internet|server", "Try Forgot password, then clear your browser cache.", "Which system?", ["Wi-Fi", "Portal", "Email"]),
  "Administrative": ("Student services", r"certificate|id card|document|bonafide|bus\b", "Student services issues bonafide certificates on request.", "", []),
- "Personal": ("Counselling team", r"stress|anxious|lonely|\bsad\b|friend|worried|pareshan|tension", "You can talk to a counsellor privately. No diagnosis is needed.", "", []),
+ "Personal": ("Counselling team", r"stress|anxious|lonely|\bsad\b|friend|worried|pareshan|tension", "You can talk to a counsellor privately. No diagnosis is needed.", "Who is this concern for?", ["For me", "For someone else"]),
  "Other": ("Help desk", r"$^", "The help desk will pick the right office.", "", []),
 }
 DANGER = r"suicid|kill (myself|me|him|her)|end my life|want to die|self.?harm|hurt (myself|me)|assault|in danger|not safe|unsafe|marna chahta|mar jana|jaan de|आत्महत्या|मरना"
